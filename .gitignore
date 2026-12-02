@@ -1,5 +1,6 @@
 # Dependencies
 node_modules/
+postgres_data/
 .pnp
 .pnp.js
 

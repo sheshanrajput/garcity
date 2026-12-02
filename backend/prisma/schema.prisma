@@ -1,0 +1,933 @@
+// GarCity Real Estate Marketplace & Management Platform
+// Complete Relational Database Schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ==========================================
+// ENUMS
+// ==========================================
+
+enum UserRoleType {
+  SUPER_ADMIN
+  BUYER
+  SELLER
+  BROKER
+  DEVELOPER
+  LEGAL_CONSULTANT
+}
+
+enum AccountStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  SUSPENDED
+  DEACTIVATED
+}
+
+enum PropertyPurpose {
+  BUY
+  RENT
+  RESALE
+}
+
+enum PropertyCategoryType {
+  RESIDENTIAL
+  COMMERCIAL
+  PLOT_LAND
+  OTHER
+}
+
+enum ConstructionStatus {
+  NEW_LAUNCH
+  UNDER_CONSTRUCTION
+  READY_TO_MOVE
+}
+
+enum ApprovalStatus {
+  DRAFT
+  PENDING_APPROVAL
+  APPROVED
+  REJECTED
+  ARCHIVED
+}
+
+enum UnitStatus {
+  AVAILABLE
+  RESERVED
+  BOOKED
+  SOLD
+}
+
+enum LeadStatus {
+  NEW
+  CONTACTED
+  INTERESTED
+  FOLLOW_UP_REQUIRED
+  SITE_VISIT_SCHEDULED
+  NEGOTIATION
+  CONVERTED
+  CLOSED
+  NOT_INTERESTED
+}
+
+enum SiteVisitStatus {
+  REQUESTED
+  ACCEPTED
+  REJECTED
+  RESCHEDULED
+  COMPLETED
+  CANCELLED
+}
+
+enum ConsultationStatus {
+  REQUESTED
+  ACCEPTED
+  REJECTED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum DocumentReviewStatus {
+  UPLOADED
+  PENDING_REVIEW
+  UNDER_REVIEW
+  ADDITIONAL_INFO_REQUIRED
+  REVIEWED
+  COMPLETED
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+  REFUNDED
+}
+
+enum InstallmentStatus {
+  PENDING
+  PAID
+  OVERDUE
+  CANCELLED
+}
+
+enum PaymentStatus {
+  INITIATED
+  SUCCESS
+  FAILED
+  REFUNDED
+}
+
+enum ComplaintStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+  REJECTED
+}
+
+enum NotificationType {
+  SYSTEM
+  ACCOUNT_STATUS
+  PROPERTY_APPROVAL
+  PROJECT_APPROVAL
+  NEW_ENQUIRY
+  LEAD_ASSIGNMENT
+  SITE_VISIT
+  CONSULTATION
+  BOOKING_UPDATE
+  PAYMENT
+}
+
+// ==========================================
+// AUTHENTICATION & USER MANAGEMENT
+// ==========================================
+
+model User {
+  id                String        @id @default(uuid())
+  email             String        @unique
+  phone             String?       @unique
+  passwordHash      String
+  roleId            String
+  status            AccountStatus @default(PENDING)
+  isEmailVerified   Boolean       @default(false)
+  isPhoneVerified   Boolean       @default(false)
+  avatarUrl         String?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  // Relationships
+  role                    Role                   @relation(fields: [roleId], references: [id])
+  profile                 UserProfile?
+  brokerProfile           BrokerProfile?
+  developerProfile        DeveloperProfile?
+  legalConsultantProfile  LegalConsultantProfile?
+  
+  // Registration workflow
+  registrationApproval    RegistrationApproval?  @relation("UserRegistration")
+  reviewedApprovals       RegistrationApproval[] @relation("AdminReviewedApprovals")
+
+  // Properties & Listings
+  sellerProperties        Property[]             @relation("SellerProperties")
+  brokerProperties        Property[]             @relation("BrokerProperties")
+  
+  // Projects
+  developerProjects       Project[]              @relation("DeveloperProjects")
+
+  // Leads & Enquiries
+  buyerEnquiries          Enquiry[]              @relation("BuyerEnquiries")
+  assignedBrokerLeads     Enquiry[]              @relation("BrokerLeads")
+
+  // Site visits
+  buyerSiteVisits         SiteVisit[]            @relation("BuyerVisits")
+  hostedSiteVisits        SiteVisit[]            @relation("HostVisits")
+
+  // Legal consultations
+  buyerConsultations      LegalConsultation[]    @relation("BuyerConsultations")
+  consultantAppointments  LegalConsultation[]    @relation("ConsultantAppointments")
+
+  // Marketplace interaction
+  shortlists              Shortlist[]
+  savedSearches           SavedSearch[]
+  comparisons             PropertyComparison[]
+  recentlyViewed          RecentlyViewed[]
+
+  // Transactions & Bookings
+  buyerBookings           Booking[]
+  payments                Payment[]
+
+  // Complaints & Reviews
+  filedComplaints         Complaint[]            @relation("FiledComplaints")
+  assignedComplaints      Complaint[]            @relation("AssignedComplaints")
+  reviews                 Review[]
+
+  // Notifications & Audit
+  notifications           Notification[]
+  auditLogs               AuditLog[]
+
+  @@index([email])
+  @@index([roleId])
+  @@index([status])
+}
+
+model Role {
+  id          String       @id @default(uuid())
+  name        UserRoleType @unique
+  displayName String
+  description String?
+  isSystem    Boolean      @default(true)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  users       User[]
+  permissions RolePermission[]
+}
+
+model Permission {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  module      String
+  action      String
+  description String?
+  createdAt   DateTime @default(now())
+
+  roles       RolePermission[]
+}
+
+model RolePermission {
+  id           String     @id @default(uuid())
+  roleId       String
+  permissionId String
+
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@unique([roleId, permissionId])
+}
+
+model UserProfile {
+  id               String   @id @default(uuid())
+  userId           String   @unique
+  firstName        String
+  lastName         String
+  address          String?
+  city             String?
+  state            String?
+  pincode          String?
+  bio              String?
+  kycDocumentUrl   String?
+  kycVerified      Boolean  @default(false)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model RegistrationApproval {
+  id               String        @id @default(uuid())
+  userId           String        @unique
+  reviewedByAdminId String?
+  status           AccountStatus @default(PENDING)
+  rejectionReason  String?
+  remarks          String?
+  reviewedAt       DateTime?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  user             User          @relation("UserRegistration", fields: [userId], references: [id], onDelete: Cascade)
+  reviewedByAdmin  User?         @relation("AdminReviewedApprovals", fields: [reviewedByAdminId], references: [id])
+}
+
+model BrokerProfile {
+  id               String   @id @default(uuid())
+  userId           String   @unique
+  licenseNumber    String?
+  agencyName       String?
+  reraNumber       String?
+  experienceYears  Int      @default(0)
+  specialization   String?
+  documentUrl      String?
+  isVerified       Boolean  @default(false)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model DeveloperProfile {
+  id               String   @id @default(uuid())
+  userId           String   @unique
+  companyName      String
+  registrationNumber String?
+  reraNumber       String?
+  website          String?
+  establishedYear  Int?
+  totalProjects    Int      @default(0)
+  documentUrl      String?
+  isVerified       Boolean  @default(false)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model LegalConsultantProfile {
+  id                 String   @id @default(uuid())
+  userId             String   @unique
+  barCouncilNumber   String
+  qualifications     String
+  experienceYears    Int      @default(0)
+  consultationFee    Decimal  @default(0.00) @db.Decimal(10, 2)
+  specialization     String?
+  documentUrl        String?
+  isVerified         Boolean  @default(false)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// ==========================================
+// TAXONOMY & METADATA
+// ==========================================
+
+model Category {
+  id          String               @id @default(uuid())
+  name        String               @unique
+  slug        String               @unique
+  type        PropertyCategoryType @default(RESIDENTIAL)
+  description String?
+  icon        String?
+  isActive    Boolean              @default(true)
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+
+  properties  Property[]
+}
+
+model Location {
+  id           String     @id @default(uuid())
+  state        String
+  city         String
+  areaLocality String
+  pincode      String?
+  latitude     Float?
+  longitude    Float?
+  isActive     Boolean    @default(true)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  properties   Property[]
+  projects     Project[]
+
+  @@unique([state, city, areaLocality])
+  @@index([city])
+  @@index([areaLocality])
+}
+
+model Amenity {
+  id          String            @id @default(uuid())
+  name        String            @unique
+  icon        String?
+  category    String?
+  createdAt   DateTime          @default(now())
+
+  properties  PropertyAmenity[]
+}
+
+// ==========================================
+// PROPERTIES & LISTINGS
+// ==========================================
+
+model Property {
+  id                 String             @id @default(uuid())
+  sellerId           String
+  brokerId           String?
+  title              String
+  slug               String             @unique
+  description        String
+  purpose            PropertyPurpose
+  categoryId         String
+  locationId         String
+  constructionStatus ConstructionStatus
+  price              Decimal            @db.Decimal(14, 2)
+  pricePerSqFt       Decimal?           @db.Decimal(10, 2)
+  builtUpArea        Float
+  carpetArea         Float
+  bedrooms           Int                @default(0)
+  bathrooms          Int                @default(0)
+  balconies          Int                @default(0)
+  parkingSpots       Int                @default(0)
+  furnishingStatus   String?
+  floorNumber        Int?
+  totalFloors        Int?
+  facing             String?
+  address            String?
+  isAvailable        Boolean            @default(true)
+  approvalStatus     ApprovalStatus     @default(PENDING_APPROVAL)
+  isFeatured         Boolean            @default(false)
+  isPromoted         Boolean            @default(false)
+  rejectionReason    String?
+  viewCount          Int                @default(0)
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  seller             User               @relation("SellerProperties", fields: [sellerId], references: [id], onDelete: Cascade)
+  broker             User?              @relation("BrokerProperties", fields: [brokerId], references: [id])
+  category           Category           @relation(fields: [categoryId], references: [id])
+  location           Location           @relation(fields: [locationId], references: [id])
+
+  images             PropertyImage[]
+  documents          PropertyDocument[]
+  amenities          PropertyAmenity[]
+  enquiries          Enquiry[]
+  siteVisits         SiteVisit[]
+  shortlists         Shortlist[]
+  comparisons        PropertyComparison[]
+  recentlyViewed     RecentlyViewed[]
+  bookings           Booking[]
+  promotions         Promotion[]
+
+  @@index([purpose])
+  @@index([categoryId])
+  @@index([locationId])
+  @@index([approvalStatus])
+  @@index([price])
+  @@index([isFeatured])
+}
+
+model PropertyImage {
+  id           String   @id @default(uuid())
+  propertyId   String
+  imageUrl     String
+  caption      String?
+  isPrimary    Boolean  @default(false)
+  displayOrder Int      @default(0)
+  createdAt    DateTime @default(now())
+
+  property     Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@index([propertyId])
+}
+
+model PropertyDocument {
+  id           String   @id @default(uuid())
+  propertyId   String
+  title        String
+  documentUrl  String
+  documentType String?
+  isVerified   Boolean  @default(false)
+  createdAt    DateTime @default(now())
+
+  property     Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@index([propertyId])
+}
+
+model PropertyAmenity {
+  id         String   @id @default(uuid())
+  propertyId String
+  amenityId  String
+
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  amenity    Amenity  @relation(fields: [amenityId], references: [id], onDelete: Cascade)
+
+  @@unique([propertyId, amenityId])
+}
+
+// ==========================================
+// BUYER INTERACTIONS
+// ==========================================
+
+model Shortlist {
+  id         String   @id @default(uuid())
+  userId     String
+  propertyId String
+  createdAt  DateTime @default(now())
+
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, propertyId])
+}
+
+model SavedSearch {
+  id             String   @id @default(uuid())
+  userId         String
+  title          String
+  filterCriteria Json
+  notifyOnChange Boolean  @default(false)
+  createdAt      DateTime @default(now())
+
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model PropertyComparison {
+  id         String   @id @default(uuid())
+  userId     String
+  propertyId String
+  createdAt  DateTime @default(now())
+
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, propertyId])
+}
+
+model RecentlyViewed {
+  id         String   @id @default(uuid())
+  userId     String
+  propertyId String
+  viewedAt   DateTime @default(now())
+
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, propertyId])
+}
+
+// ==========================================
+// DEVELOPER PROJECTS & INVENTORY
+// Hierarchy: Project -> Tower -> Floor -> Unit
+// ==========================================
+
+model Project {
+  id                     String             @id @default(uuid())
+  developerId            String
+  name                   String
+  slug                   String             @unique
+  description            String
+  locationId             String
+  status                 ConstructionStatus @default(UNDER_CONSTRUCTION)
+  reraNumber             String?
+  totalTowers            Int                @default(1)
+  totalUnits             Int                @default(0)
+  launchedDate           DateTime?
+  expectedCompletionDate DateTime?
+  approvalStatus         ApprovalStatus     @default(PENDING_APPROVAL)
+  isFeatured             Boolean            @default(false)
+  rejectionReason        String?
+  createdAt              DateTime           @default(now())
+  updatedAt              DateTime           @updatedAt
+
+  developer              User               @relation("DeveloperProjects", fields: [developerId], references: [id], onDelete: Cascade)
+  location               Location           @relation(fields: [locationId], references: [id])
+
+  images                 ProjectImage[]
+  towers                 Tower[]
+  constructionUpdates    ConstructionUpdate[]
+  enquiries              Enquiry[]
+  siteVisits             SiteVisit[]
+  promotions             Promotion[]
+
+  @@index([developerId])
+  @@index([locationId])
+  @@index([approvalStatus])
+}
+
+model ProjectImage {
+  id           String   @id @default(uuid())
+  projectId    String
+  imageUrl     String
+  isPrimary    Boolean  @default(false)
+  displayOrder Int      @default(0)
+  createdAt    DateTime @default(now())
+
+  project      Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+}
+
+model Tower {
+  id          String   @id @default(uuid())
+  projectId   String
+  name        String
+  totalFloors Int      @default(1)
+  status      String?
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  floors      Floor[]
+
+  @@unique([projectId, name])
+}
+
+model Floor {
+  id          String   @id @default(uuid())
+  towerId     String
+  floorNumber Int
+  totalUnits  Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  tower       Tower    @relation(fields: [towerId], references: [id], onDelete: Cascade)
+  units       Unit[]
+
+  @@unique([towerId, floorNumber])
+}
+
+model Unit {
+  id                String     @id @default(uuid())
+  floorId           String
+  unitNumber        String
+  configuration     String     // e.g., 2BHK, 3BHK, 4BHK Penthouse
+  carpetArea        Float
+  superBuiltUpArea  Float?
+  price             Decimal    @db.Decimal(14, 2)
+  status            UnitStatus @default(AVAILABLE)
+  floorPlanUrl      String?
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
+
+  floor             Floor      @relation(fields: [floorId], references: [id], onDelete: Cascade)
+  bookings          Booking[]
+
+  @@unique([floorId, unitNumber])
+  @@index([status])
+}
+
+model ConstructionUpdate {
+  id                 String   @id @default(uuid())
+  projectId          String
+  title              String
+  description        String
+  progressPercentage Int      @default(0)
+  updateDate         DateTime @default(now())
+  imagesJson         Json?
+  createdAt          DateTime @default(now())
+
+  project            Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+}
+
+// ==========================================
+// ENQUIRIES, LEADS & SITE VISITS
+// ==========================================
+
+model Enquiry {
+  id               String     @id @default(uuid())
+  buyerId          String
+  propertyId       String?
+  projectId        String?
+  assignedBrokerId String?
+  subject          String?
+  message          String
+  status           LeadStatus @default(NEW)
+  followUpDate     DateTime?
+  source           String     @default("MARKETPLACE")
+  internalNotes    String?
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+
+  buyer            User       @relation("BuyerEnquiries", fields: [buyerId], references: [id], onDelete: Cascade)
+  property         Property?  @relation(fields: [propertyId], references: [id])
+  project          Project?   @relation(fields: [projectId], references: [id])
+  assignedBroker   User?      @relation("BrokerLeads", fields: [assignedBrokerId], references: [id])
+
+  @@index([buyerId])
+  @@index([assignedBrokerId])
+  @@index([status])
+}
+
+model SiteVisit {
+  id          String          @id @default(uuid())
+  buyerId     String
+  propertyId  String?
+  projectId   String?
+  hostUserId  String
+  visitDate   DateTime
+  timeSlot    String
+  status      SiteVisitStatus @default(REQUESTED)
+  feedback    String?
+  remarks     String?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  buyer       User            @relation("BuyerVisits", fields: [buyerId], references: [id], onDelete: Cascade)
+  property    Property?       @relation(fields: [propertyId], references: [id])
+  project     Project?        @relation(fields: [projectId], references: [id])
+  hostUser    User            @relation("HostVisits", fields: [hostUserId], references: [id])
+
+  @@index([buyerId])
+  @@index([hostUserId])
+  @@index([status])
+}
+
+// ==========================================
+// LEGAL CONSULTATION & DOCUMENT REVIEW
+// ==========================================
+
+model LegalConsultation {
+  id             String               @id @default(uuid())
+  buyerId        String
+  consultantId   String
+  serviceType    String               // Title Verification, Sale Agreement Drafting, RERA Dispute, etc.
+  subject        String
+  description    String
+  scheduledDate  DateTime?
+  timeSlot       String?
+  status         ConsultationStatus   @default(REQUESTED)
+  fee            Decimal              @default(0.00) @db.Decimal(10, 2)
+  isPaid         Boolean              @default(false)
+  remarks        String?
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+
+  buyer          User                 @relation("BuyerConsultations", fields: [buyerId], references: [id], onDelete: Cascade)
+  consultant     User                 @relation("ConsultantAppointments", fields: [consultantId], references: [id])
+
+  documentReviews DocumentReview[]
+  payments        Payment[]
+
+  @@index([buyerId])
+  @@index([consultantId])
+  @@index([status])
+}
+
+model DocumentReview {
+  id              String               @id @default(uuid())
+  consultationId  String
+  documentTitle   String
+  documentUrl     String
+  status          DocumentReviewStatus @default(UPLOADED)
+  consultantNotes String?
+  reviewedAt      DateTime?
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+
+  consultation    LegalConsultation    @relation(fields: [consultationId], references: [id], onDelete: Cascade)
+
+  @@index([consultationId])
+}
+
+// ==========================================
+// BOOKINGS, INSTALLMENTS & PAYMENTS
+// ==========================================
+
+model Booking {
+  id               String        @id @default(uuid())
+  buyerId          String
+  propertyId       String?
+  unitId           String?
+  bookingReference String        @unique
+  bookingDate      DateTime      @default(now())
+  totalAmount      Decimal       @db.Decimal(14, 2)
+  tokenAmountPaid  Decimal       @default(0.00) @db.Decimal(14, 2)
+  status           BookingStatus @default(PENDING)
+  notes            String?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  buyer            User          @relation(fields: [buyerId], references: [id], onDelete: Cascade)
+  property         Property?     @relation(fields: [propertyId], references: [id])
+  unit             Unit?         @relation(fields: [unitId], references: [id])
+
+  installments     Installment[]
+  payments         Payment[]
+
+  @@index([buyerId])
+  @@index([bookingReference])
+  @@index([status])
+}
+
+model Installment {
+  id                String            @id @default(uuid())
+  bookingId         String
+  installmentNumber Int
+  title             String            // e.g. Foundation Level, 5th Slab, Possession
+  amount            Decimal           @db.Decimal(14, 2)
+  dueDate           DateTime
+  status            InstallmentStatus @default(PENDING)
+  paidDate          DateTime?
+  paymentReference  String?
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  booking           Booking           @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@unique([bookingId, installmentNumber])
+  @@index([bookingId])
+  @@index([status])
+}
+
+model Payment {
+  id              String         @id @default(uuid())
+  userId          String
+  bookingId       String?
+  consultationId  String?
+  orderId         String         @unique
+  transactionRef  String?        @unique
+  amount          Decimal        @db.Decimal(14, 2)
+  currency        String         @default("INR")
+  status          PaymentStatus  @default(INITIATED)
+  paymentMethod   String?
+  paymentGateway  String         @default("RAZORPAY")
+  gatewayResponse Json?
+  receiptUrl      String?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  user            User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  booking         Booking?       @relation(fields: [bookingId], references: [id])
+  consultation    LegalConsultation? @relation(fields: [consultationId], references: [id])
+
+  @@index([userId])
+  @@index([orderId])
+  @@index([status])
+}
+
+// ==========================================
+// NOTIFICATIONS, COMPLAINTS & FEEDBACK
+// ==========================================
+
+model Notification {
+  id        String           @id @default(uuid())
+  userId    String
+  title     String
+  message   String
+  type      NotificationType @default(SYSTEM)
+  link      String?
+  isRead    Boolean          @default(false)
+  createdAt DateTime         @default(now())
+
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([isRead])
+}
+
+model Complaint {
+  id              String          @id @default(uuid())
+  userId          String
+  targetType      String          // PROPERTY, BROKER, DEVELOPER, LEGAL_CONSULTANT, PLATFORM
+  targetId        String?
+  subject         String
+  description     String
+  status          ComplaintStatus @default(OPEN)
+  assignedAdminId String?
+  resolutionNotes String?
+  resolvedAt      DateTime?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  user            User            @relation("FiledComplaints", fields: [userId], references: [id], onDelete: Cascade)
+  assignedAdmin   User?           @relation("AssignedComplaints", fields: [assignedAdminId], references: [id])
+
+  @@index([userId])
+  @@index([status])
+}
+
+model Review {
+  id         String   @id @default(uuid())
+  authorId   String
+  targetType String   // PROPERTY, BROKER, DEVELOPER, LEGAL_CONSULTANT
+  targetId   String
+  rating     Int      @default(5)
+  comment    String
+  isApproved Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  author     User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([targetType, targetId])
+  @@index([isApproved])
+}
+
+// ==========================================
+// PROMOTIONS, AUDIT & PLATFORM SETTINGS
+// ==========================================
+
+model Promotion {
+  id          String    @id @default(uuid())
+  propertyId  String?
+  projectId   String?
+  title       String
+  bannerUrl   String?
+  startDate   DateTime
+  endDate     DateTime
+  placement   String    @default("HOME_HERO")
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+
+  property    Property? @relation(fields: [propertyId], references: [id])
+  project     Project?  @relation(fields: [projectId], references: [id])
+
+  @@index([isActive])
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  userId    String?
+  action    String
+  module    String
+  details   Json?
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  user      User?    @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([module])
+  @@index([createdAt])
+}
+
+model PlatformSetting {
+  id          String   @id @default(uuid())
+  key         String   @unique
+  value       String
+  description String?
+  isPublic    Boolean  @default(false)
+  updatedAt   DateTime @updatedAt
+
+  @@index([key])
+}

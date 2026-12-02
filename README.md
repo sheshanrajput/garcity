@@ -49,3 +49,17 @@ npm run dev
 - Root: `http://localhost:5000/`
 - Health check: `http://localhost:5000/api/health`
 - Sample message: `http://localhost:5000/api/message`
+
+
+
+<!-- cd d:\office\garcity\backend
+npx prisma generate
+npx prisma migrate dev --name init
+node prisma/seed.js
+node prisma/seed-gujarat.js
+npm run dev -->
+
+
+cd d:\office\garcity\frontend
+npm run dev
+
