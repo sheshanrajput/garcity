@@ -1,12 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   CreditCard,
   CheckCircle2,
   Sparkles,
   Download,
   RefreshCw,
+  Coins,
+  Plus,
 } from "lucide-react";
 import DashboardLayout from "@/components/common/DashboardLayout";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
@@ -29,7 +31,9 @@ const PLANS = [
     listingLimit: 10,
     featuredLimit: 2,
     leadLimit: 25,
-    features: ["10 Active Listings", "2 Featured Slots", "25 Leads / month", "Standard CRM"],
+    visitLimit: 15,
+    growthCredits: 100,
+    features: ["10 Active Listings", "2 Featured Slots", "15 Visit Privileges", "100 Growth Credits / mo"],
   },
   {
     id: "PRO",
@@ -38,7 +42,9 @@ const PLANS = [
     listingLimit: 50,
     featuredLimit: 10,
     leadLimit: 150,
-    features: ["50 Active Listings", "10 Featured Slots", "150 Leads / month", "Automated Matching & QR Brochures"],
+    visitLimit: 60,
+    growthCredits: 350,
+    features: ["50 Active Listings", "10 Featured Slots", "60 Visit Privileges", "350 Growth Credits / mo"],
   },
   {
     id: "ENTERPRISE",
@@ -47,7 +53,9 @@ const PLANS = [
     listingLimit: 250,
     featuredLimit: 35,
     leadLimit: 1000,
-    features: ["250 Active Listings", "35 Featured Slots", "Unlimited Lead Access", "Multi-Agent Team & API Export"],
+    visitLimit: 300,
+    growthCredits: 1000,
+    features: ["250 Active Listings", "35 Featured Slots", "300 Visit Privileges", "1,000 Growth Credits / mo"],
   },
 ];
 
@@ -59,13 +67,37 @@ const PAYMENT_HISTORY = [
 
 export default function BrokerSubscriptionPage() {
   const [currentPlanId, setCurrentPlanId] = useState("PRO");
+  const [credits, setCredits] = useState(350);
   const [toastMsg, setToastMsg] = useState(null);
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const saved = localStorage.getItem("garcity_broker_credits");
+      if (saved && !Number.isNaN(Number(saved))) {
+        setCredits(Number(saved));
+      }
+    }
+  }, []);
 
   const activePlan = PLANS.find((p) => p.id === currentPlanId) || PLANS[1];
 
   const handleSelectPlan = (plan) => {
     setCurrentPlanId(plan.id);
-    setToastMsg(`Subscription updated to ${plan.name} (${plan.price}).`);
+    setCredits(plan.growthCredits);
+    if (typeof window !== "undefined") {
+      localStorage.setItem("garcity_broker_credits", String(plan.growthCredits));
+    }
+    setToastMsg(`Subscription updated to ${plan.name} (${plan.growthCredits} Growth Credits credited).`);
+    setTimeout(() => setToastMsg(null), 3000);
+  };
+
+  const handleTopUpCredits = () => {
+    const next = credits + 100;
+    setCredits(next);
+    if (typeof window !== "undefined") {
+      localStorage.setItem("garcity_broker_credits", String(next));
+    }
+    setToastMsg("Added +100 Growth Credits to your wallet for Reel Spotlight & 3D Vision.");
     setTimeout(() => setToastMsg(null), 3000);
   };
 
@@ -109,7 +141,7 @@ export default function BrokerSubscriptionPage() {
           <Badge variant="default">ACTIVE</Badge>
         </CardHeader>
 
-        <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
+        <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 pt-2">
           <div className="p-4 rounded-xl bg-muted/40 border border-border space-y-2">
             <div className="flex justify-between text-xs font-semibold">
               <span>Property Listing Limit</span>
@@ -138,7 +170,7 @@ export default function BrokerSubscriptionPage() {
 
           <div className="p-4 rounded-xl bg-muted/40 border border-border space-y-2">
             <div className="flex justify-between text-xs font-semibold">
-              <span>Monthly Lead Access Limit</span>
+              <span>Monthly Lead Access</span>
               <span>24 / {activePlan.leadLimit}</span>
             </div>
             <div className="w-full h-2 rounded-full bg-muted overflow-hidden">
@@ -147,6 +179,41 @@ export default function BrokerSubscriptionPage() {
                 style={{ width: `${Math.min(100, (24 / activePlan.leadLimit) * 100)}%` }}
               />
             </div>
+          </div>
+
+          <div className="p-4 rounded-xl bg-muted/40 border border-border space-y-2">
+            <div className="flex justify-between text-xs font-semibold">
+              <span>Visit Privileges</span>
+              <span>12 / {activePlan.visitLimit}</span>
+            </div>
+            <div className="w-full h-2 rounded-full bg-muted overflow-hidden">
+              <div
+                className="h-full bg-primary rounded-full"
+                style={{ width: `${Math.min(100, (12 / activePlan.visitLimit) * 100)}%` }}
+              />
+            </div>
+          </div>
+
+          <div className="p-4 rounded-xl bg-secondary/50 border border-[#A78BFA]/40 space-y-2">
+            <div className="flex justify-between items-center text-xs font-semibold">
+              <span className="inline-flex items-center gap-1">
+                <Coins className="w-3.5 h-3.5 text-[#4F46E5] dark:text-[#A78BFA]" />
+                Growth Credits
+              </span>
+              <span className="tabular-nums font-bold text-[#4F46E5] dark:text-[#A78BFA]">
+                {credits}
+              </span>
+            </div>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={handleTopUpCredits}
+              className="w-full h-7 text-[11px]"
+            >
+              <Plus className="w-3 h-3" />
+              <span>Top-up +100 Credits</span>
+            </Button>
           </div>
         </CardContent>
       </Card>

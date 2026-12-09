@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import Link from "next/link";
 import {
   Share2,
   MessageCircle,
@@ -13,11 +14,19 @@ import {
   MessageSquare,
   CheckCircle2,
   Megaphone,
+  Globe,
+  ExternalLink,
+  Video,
+  Sparkles,
+  Glasses,
+  Upload,
+  Coins,
 } from "lucide-react";
 import DashboardLayout from "@/components/common/DashboardLayout";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   Dialog,
   DialogContent,
@@ -66,11 +75,105 @@ const MARKETING_LISTINGS = [
   },
 ];
 
+const INITIAL_REELS = [
+  {
+    id: "reel-1",
+    title: "Bodakdev Sky Penthouse Walkthrough",
+    property: "4 BHK Ultra Luxury Penthouse",
+    views: 1240,
+    spotlight: true,
+    poster: "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=600&q=80",
+  },
+  {
+    id: "reel-2",
+    title: "Suvas Ananta Villa Garden Tour",
+    property: "Suvas Ananta 4 BHK Villa",
+    views: 680,
+    spotlight: false,
+    poster: "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=600&q=80",
+  },
+];
+
+const INITIAL_3D_REQUESTS = [
+  {
+    id: "3d-1",
+    property: "4 BHK Ultra Luxury Penthouse",
+    status: "DELIVERED",
+    date: "02 Dec 2026",
+  },
+];
+
 export default function BrokerMarketingPage() {
   const [listings, setListings] = useState(MARKETING_LISTINGS);
+  const [reels, setReels] = useState(INITIAL_REELS);
+  const [visionRequests, setVisionRequests] = useState(INITIAL_3D_REQUESTS);
+  const [credits, setCredits] = useState(350);
+  const [reelTitle, setReelTitle] = useState("");
+  const [reelProperty, setReelProperty] = useState(MARKETING_LISTINGS[0].title);
+  const [visionProperty, setVisionProperty] = useState(MARKETING_LISTINGS[1].title);
   const [qrTarget, setQrTarget] = useState(null);
   const [brochureTarget, setBrochureTarget] = useState(null);
   const [toastMsg, setToastMsg] = useState(null);
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const saved = localStorage.getItem("garcity_broker_credits");
+      if (saved && !Number.isNaN(Number(saved))) {
+        setCredits(Number(saved));
+      }
+    }
+  }, []);
+
+  const spendCredits = (cost) => {
+    if (credits < cost) {
+      notify(`Not enough Growth Credits (${credits} left). Top up in Subscription & Plans.`);
+      return false;
+    }
+    const next = credits - cost;
+    setCredits(next);
+    if (typeof window !== "undefined") {
+      localStorage.setItem("garcity_broker_credits", String(next));
+    }
+    return true;
+  };
+
+  const handleUploadReel = (e) => {
+    e.preventDefault();
+    if (!reelTitle.trim()) return;
+    setReels((prev) => [
+      {
+        id: `reel-${Date.now()}`,
+        title: reelTitle.trim(),
+        property: reelProperty,
+        views: 1,
+        spotlight: false,
+        poster: MARKETING_LISTINGS[0].image,
+      },
+      ...prev,
+    ]);
+    setReelTitle("");
+    notify("Property Reel uploaded to GarCity Shorts queue.");
+  };
+
+  const handleBoostReel = (id) => {
+    if (!spendCredits(25)) return;
+    setReels((prev) => prev.map((r) => (r.id === id ? { ...r, spotlight: true } : r)));
+    notify("Reel Spotlight activated! (25 Growth Credits used)");
+  };
+
+  const handleRequest3DVision = () => {
+    if (!spendCredits(50)) return;
+    setVisionRequests((prev) => [
+      {
+        id: `3d-${Date.now()}`,
+        property: visionProperty,
+        status: "IN PRODUCTION",
+        date: "Just now",
+      },
+      ...prev,
+    ]);
+    notify(`3D Vision tour requested for ${visionProperty} (50 Growth Credits used).`);
+  };
 
   const notify = (msg) => {
     setToastMsg(msg);
@@ -119,6 +222,50 @@ export default function BrokerMarketingPage() {
           <span>{toastMsg}</span>
         </div>
       )}
+
+      {/* Digital Storefront (Microsite) + Growth Credits Banner */}
+      <Card className="mb-6 bg-secondary/40 border-[#A78BFA]/40">
+        <CardContent className="p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="flex items-start gap-3.5">
+            <div className="h-11 w-11 rounded-xl bg-[#4F46E5] text-white flex items-center justify-center shrink-0">
+              <Globe className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-sm sm:text-base font-bold">Digital Storefront (Microsite)</h2>
+                <Badge variant="default">LIVE</Badge>
+              </div>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                Shareable mini-website: <span className="font-mono text-foreground">https://garcity.com/agents/seller-shivalik</span>
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant="secondary" className="gap-1.5 px-3 py-1.5 text-xs">
+              <Coins className="w-3.5 h-3.5 text-[#4F46E5] dark:text-[#A78BFA]" />
+              <span className="tabular-nums font-bold">{credits} Growth Credits</span>
+            </Badge>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                navigator.clipboard?.writeText("https://garcity.com/agents/seller-shivalik");
+                notify("Copied Digital Storefront microsite URL.");
+              }}
+            >
+              <Copy className="w-3.5 h-3.5" />
+              <span>Copy Microsite Link</span>
+            </Button>
+            <Button size="sm" asChild>
+              <Link href="/agents/seller-shivalik">
+                <span>Open Microsite</span>
+                <ExternalLink className="w-3.5 h-3.5" />
+              </Link>
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Analytics Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
@@ -229,6 +376,135 @@ export default function BrokerMarketingPage() {
             </CardContent>
           </Card>
         ))}
+      </div>
+
+      {/* Property Reels & Reel Spotlight + 3D Vision Studio */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-8">
+        <Card className="lg:col-span-7">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <Video className="w-5 h-5 text-[#4F46E5] dark:text-[#A78BFA]" />
+              <span>Property Reels &amp; Reel Spotlight</span>
+            </CardTitle>
+            <CardDescription>
+              Upload short property walkthrough reels and boost reach with Reel Spotlight (25 Growth Credits)
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <form onSubmit={handleUploadReel} className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <Input
+                required
+                placeholder="Reel title (e.g. Sky Deck Tour)"
+                value={reelTitle}
+                onChange={(e) => setReelTitle(e.target.value)}
+              />
+              <select
+                value={reelProperty}
+                onChange={(e) => setReelProperty(e.target.value)}
+                className="h-9 rounded-xl border border-input bg-card dark:bg-muted px-3 text-xs text-foreground outline-none"
+              >
+                {listings.map((l) => (
+                  <option key={l.id} value={l.title}>{l.title}</option>
+                ))}
+              </select>
+              <Button type="submit" size="sm">
+                <Upload className="w-3.5 h-3.5" />
+                <span>Upload Reel</span>
+              </Button>
+            </form>
+
+            <div className="space-y-2.5">
+              {reels.map((reel) => (
+                <div
+                  key={reel.id}
+                  className="p-3 rounded-xl border border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <img
+                      src={reel.poster}
+                      alt={reel.title}
+                      className="h-12 w-10 rounded-lg object-cover shrink-0 border border-border"
+                    />
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-bold truncate">{reel.title}</span>
+                        {reel.spotlight && (
+                          <Badge variant="default" className="text-[9px] gap-1">
+                            <Sparkles className="w-2.5 h-2.5" />
+                            <span>Reel Spotlight</span>
+                          </Badge>
+                        )}
+                      </div>
+                      <div className="text-[11px] text-muted-foreground truncate">
+                        {reel.property} &bull; {reel.views.toLocaleString("en-IN")} views
+                      </div>
+                    </div>
+                  </div>
+                  {!reel.spotlight && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => handleBoostReel(reel.id)}
+                      className="shrink-0"
+                    >
+                      <Sparkles className="w-3.5 h-3.5" />
+                      <span>Spotlight (25 Cr)</span>
+                    </Button>
+                  )}
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="lg:col-span-5">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <Glasses className="w-5 h-5 text-[#4F46E5] dark:text-[#A78BFA]" />
+              <span>3D Vision Tour Studio</span>
+            </CardTitle>
+            <CardDescription>
+              Commission immersive 3D property video &amp; virtual tours (50 Growth Credits)
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="space-y-2.5">
+              <select
+                value={visionProperty}
+                onChange={(e) => setVisionProperty(e.target.value)}
+                className="w-full h-9 rounded-xl border border-input bg-card dark:bg-muted px-3 text-xs text-foreground outline-none"
+              >
+                {listings.map((l) => (
+                  <option key={l.id} value={l.title}>{l.title}</option>
+                ))}
+              </select>
+              <Button type="button" size="sm" className="w-full" onClick={handleRequest3DVision}>
+                <Glasses className="w-3.5 h-3.5" />
+                <span>Request 3D Vision Tour (50 Credits)</span>
+              </Button>
+            </div>
+
+            <div className="space-y-2 pt-2 border-t border-border">
+              <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                Recent 3D Vision Orders
+              </div>
+              {visionRequests.map((req) => (
+                <div
+                  key={req.id}
+                  className="p-2.5 rounded-xl bg-muted/40 border border-border flex items-center justify-between text-xs"
+                >
+                  <div className="min-w-0 pr-2">
+                    <div className="font-semibold truncate">{req.property}</div>
+                    <div className="text-[10px] text-muted-foreground">{req.date}</div>
+                  </div>
+                  <Badge variant={req.status === "DELIVERED" ? "default" : "secondary"}>
+                    {req.status}
+                  </Badge>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
       </div>
 
       {/* QR Code Modal */}

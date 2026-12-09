@@ -36,6 +36,8 @@ export default function BrokerSettingsPage() {
   });
 
   const [prefs, setPrefs] = useState({
+    emailAlerts: true,
+    smsAlerts: true,
     newLeadAlerts: true,
     siteVisitReminders: true,
     commissionUpdates: true,
@@ -197,14 +199,42 @@ export default function BrokerSettingsPage() {
           </Card>
         </TabsContent>
 
-        {/* TAB 3: NOTIFICATION PREFERENCES */}
+        {/* TAB 3: SMART ALERTS & NOTIFICATION PREFERENCES */}
         <TabsContent value="notifications">
           <Card>
             <CardHeader>
-              <CardTitle>Notification Preferences</CardTitle>
-              <CardDescription>Choose which real-time alerts you receive</CardDescription>
+              <CardTitle>Smart Alerts (Email, SMS &amp; In-App)</CardTitle>
+              <CardDescription>
+                Receive timely email and SMS notifications about enquiries, leads, site visits, and subscription updates
+              </CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pb-2">
+                <label className="flex items-center justify-between p-3.5 rounded-xl bg-secondary/40 border border-[#A78BFA]/30 cursor-pointer">
+                  <div>
+                    <div className="text-xs font-bold text-card-foreground">Email Smart Alerts</div>
+                    <div className="text-[11px] text-muted-foreground">{profile.email}</div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={prefs.emailAlerts}
+                    onChange={(e) => setPrefs({ ...prefs, emailAlerts: e.target.checked })}
+                    className="accent-[#4F46E5] h-4 w-4"
+                  />
+                </label>
+                <label className="flex items-center justify-between p-3.5 rounded-xl bg-secondary/40 border border-[#A78BFA]/30 cursor-pointer">
+                  <div>
+                    <div className="text-xs font-bold text-card-foreground">SMS Smart Alerts</div>
+                    <div className="text-[11px] text-muted-foreground">{profile.phone}</div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={prefs.smsAlerts}
+                    onChange={(e) => setPrefs({ ...prefs, smsAlerts: e.target.checked })}
+                    className="accent-[#4F46E5] h-4 w-4"
+                  />
+                </label>
+              </div>
               {[
                 { key: "newLeadAlerts", label: "New Lead & Property Inquiry Alerts" },
                 { key: "siteVisitReminders", label: "Site Visit & Follow-up Reminders" },
@@ -225,8 +255,8 @@ export default function BrokerSettingsPage() {
                 </label>
               ))}
               <div className="pt-2">
-                <Button onClick={() => notify("Notification preferences updated.")}>
-                  Save Preferences
+                <Button onClick={() => notify("Smart Alerts (Email & SMS) preferences saved.")}>
+                  Save Smart Alerts
                 </Button>
               </div>
             </CardContent>
