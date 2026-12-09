@@ -21,8 +21,11 @@ import {
   Compass,
   ArrowRight,
   BadgeCheck,
+  MessageSquare,
 } from "lucide-react";
 import BuyerTopHeader from "@/components/common/BuyerTopHeader";
+import PropertyReviewsAndVirtualTour from "@/components/common/PropertyReviewsAndVirtualTour";
+import GarCityChatDrawer from "@/components/common/GarCityChatDrawer";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -136,6 +139,7 @@ export default function PropertyDetailPage({ params: paramsPromise }) {
   const [enquiryMessage, setEnquiryMessage] = useState("");
   const [enquirySuccess, setEnquirySuccess] = useState(false);
   const [sending, setSending] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false);
 
   const property =
     GUJARAT_PROPERTY_CATALOG[slug] ||
@@ -301,6 +305,9 @@ export default function PropertyDetailPage({ params: paramsPromise }) {
             { id: "overview", label: "Overview" },
             { id: "floor-plans", label: "Floor plans" },
             { id: "neighbourhood", label: "Neighbourhood & Map" },
+            { id: "specs", label: "Unit Specs" },
+            { id: "virtual-tour", label: "360° & VR Tour" },
+            { id: "reviews", label: "Reviews" },
           ].map((tab) => (
             <button
               key={tab.id}
@@ -474,6 +481,8 @@ export default function PropertyDetailPage({ params: paramsPromise }) {
                 </Button>
               </div>
             </div>
+
+            <PropertyReviewsAndVirtualTour property={property} />
           </div>
 
           {/* RIGHT COL: Sticky Contact Card */}
@@ -541,6 +550,16 @@ export default function PropertyDetailPage({ params: paramsPromise }) {
                     <span>Contact seller</span>
                   </Button>
 
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    className="w-full"
+                    onClick={() => setChatOpen(true)}
+                  >
+                    <MessageSquare className="w-4 h-4" />
+                    <span>GarCity Chat</span>
+                  </Button>
+
                   <Button variant="outline" className="w-full" asChild>
                     <Link href="/checkout">
                       <Zap className="w-3.5 h-3.5" />
@@ -566,6 +585,9 @@ export default function PropertyDetailPage({ params: paramsPromise }) {
       </main>
 
       {/* GALLERY LIGHTBOX DIALOG */}
+      {chatOpen && (
+        <GarCityChatDrawer property={property} onClose={() => setChatOpen(false)} />
+      )}
       <Dialog open={galleryOpen} onOpenChange={setGalleryOpen}>
         <DialogContent className="max-w-3xl">
           <DialogHeader>

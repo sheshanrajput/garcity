@@ -19,8 +19,8 @@ const BUYER_FAQS = [
     a: "Click the Contact button on any property card or inside the property detail page, enter your preferred message, and submit. Your visit request is tracked in My Bookings & Milestones.",
   },
   {
-    q: "Can I compare multiple properties and calculate Gujarat stamp duty?",
-    a: "Yes. Open Compare & EMI from the filter bar or Buyer Tools to compare up to 3 properties side-by-side along with Gujarat stamp duty, registration charges, and monthly EMI estimates.",
+    q: "Can I compare multiple properties and calculate home loan EMI?",
+    a: "Yes. Open Compare & EMI from the filter bar or Buyer Tools to compare properties side-by-side along with monthly EMI and amortization estimates.",
   },
   {
     q: "What if I face an issue with a listing or booking milestone?",

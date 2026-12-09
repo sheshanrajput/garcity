@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import Link from "next/link";
 import {
   Phone,
   ChevronLeft,
@@ -179,10 +180,13 @@ export default function RecommendedSellersSection({ city = "Ahmedabad" }) {
                         {seller.initials}
                       </div>
                       <div className="min-w-0">
-                        <div className="flex items-center gap-1">
+                        <Link
+                          href={`/agents/${seller.id}`}
+                          className="flex items-center gap-1 hover:underline"
+                        >
                           <span className="text-xs font-bold truncate">{seller.name}</span>
                           <BadgeCheck className="w-3.5 h-3.5 shrink-0 text-white/90" />
-                        </div>
+                        </Link>
                         <div className="text-[10px] text-white/80 truncate">{seller.role}</div>
                       </div>
                     </div>

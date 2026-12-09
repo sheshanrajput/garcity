@@ -26,6 +26,12 @@ import {
   Sparkles,
   Menu,
   PlayCircle,
+  MessageSquare,
+  BellRing,
+  LocateFixed,
+  TrendingUp,
+  Calculator,
+  History,
 } from "lucide-react";
 import { useTheme } from "@/components/common/ThemeProvider";
 import GarCityLogo from "@/components/common/GarCityLogo";
@@ -35,6 +41,7 @@ import PropertyReelsSlider from "@/components/common/PropertyReelsSlider";
 import BuyerFaqSection from "@/components/common/BuyerFaqSection";
 import RecommendedSellersSection from "@/components/common/RecommendedSellersSection";
 import TrustedDeveloperProjectsCard from "@/components/common/TrustedDeveloperProjectsCard";
+import GarCityChatDrawer from "@/components/common/GarCityChatDrawer";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -256,6 +263,60 @@ const DEMO_PROPERTIES = [
       "https://images.unsplash.com/photo-1567496898669-ee935f5f647a?auto=format&fit=crop&w=1000&q=80",
     ],
   },
+  {
+    id: "prop-pg-navrangpura",
+    slug: "suvas-ananta-kasindra-ahmedabad",
+    title: "Hive Co-Living & PG Suites",
+    builder: "Hive Spaces Gujarat",
+    city: "Ahmedabad",
+    locality: "Navrangpura, Ahmedabad",
+    purpose: "PG",
+    propertyType: "PG",
+    constructionStatus: "READY",
+    furnishing: "FURNISHED",
+    postedBy: "OWNER",
+    bhk: 1,
+    config: "Single / Twin Co-Living PG",
+    priceDisplay: "₹11,500 / bed",
+    rawPrice: 11500,
+    avgPrice: "Meals + Wi-Fi Incl.",
+    possession: "Immediate",
+    sponsored: false,
+    zeroBrokerage: true,
+    verified: true,
+    image: "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=1000&q=80",
+    images: [
+      "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=1000&q=80",
+      "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=1000&q=80",
+    ],
+  },
+  {
+    id: "prop-plot-sanand",
+    slug: "parkview-h9-ambawadi-ahmedabad",
+    title: "Emerald NA Residential Plots",
+    builder: "Greenfield Landbank",
+    city: "Ahmedabad",
+    locality: "Sanand-Nalsarovar Road, Ahmedabad",
+    purpose: "BUY",
+    propertyType: "PLOT",
+    constructionStatus: "NEW_LAUNCH",
+    furnishing: "UNFURNISHED",
+    postedBy: "BUILDER",
+    bhk: 0,
+    config: "350 – 800 sq.yd NA Plots",
+    priceDisplay: "₹52.50 L - 1.20 Cr",
+    rawPrice: 5250000,
+    avgPrice: "₹15.00 K/sq.yd",
+    possession: "Immediate Registry",
+    sponsored: false,
+    zeroBrokerage: true,
+    verified: true,
+    image: "https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1000&q=80",
+    images: [
+      "https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1000&q=80",
+      "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1000&q=80",
+    ],
+  },
 ];
 
 export default function BuyerPortalPage() {
@@ -267,11 +328,19 @@ export default function BuyerPortalPage() {
   const [purpose, setPurpose] = useState("BUY");
   const [bhkFilter, setBhkFilter] = useState("ALL");
   const [budgetFilter, setBudgetFilter] = useState("ALL");
+  const [propertyTypeFilter, setPropertyTypeFilter] = useState("ALL");
+  const [statusFilter, setStatusFilter] = useState("ALL");
+  const [furnishingFilter, setFurnishingFilter] = useState("ALL");
+  const [postedByFilter, setPostedByFilter] = useState("ALL");
+  const [nearMeActive, setNearMeActive] = useState(false);
+  const [notifyActive, setNotifyActive] = useState(false);
   const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [sortBy, setSortBy] = useState("RELEVANCE");
 
   const [savedSlugs, setSavedSlugs] = useState(["suvas-ananta-kasindra-ahmedabad"]);
+  const [viewedSlugs, setViewedSlugs] = useState(["shyam-swastik-hathijan-ahmedabad"]);
+  const [chatModalProp, setChatModalProp] = useState(null);
   const [profileDrawerOpen, setProfileDrawerOpen] = useState(false);
   const [showMobileSearch, setShowMobileSearch] = useState(true);
   const lastScrollYRef = useRef(0);
@@ -362,6 +431,16 @@ export default function BuyerPortalPage() {
     });
   };
 
+  const recordViewed = (slug) => {
+    setViewedSlugs((prev) => {
+      const next = [slug, ...prev.filter((s) => s !== slug)].slice(0, 5);
+      if (typeof window !== "undefined") {
+        localStorage.setItem("garcity_viewed_props", JSON.stringify(next));
+      }
+      return next;
+    });
+  };
+
   const filteredProperties = useMemo(() => {
     let list = DEMO_PROPERTIES.filter((p) => {
       if (purpose !== "ALL" && p.purpose !== purpose) return false;
@@ -369,6 +448,22 @@ export default function BuyerPortalPage() {
       if (bhkFilter !== "ALL") {
         if (bhkFilter === "4+" && p.bhk < 4) return false;
         if (bhkFilter !== "4+" && p.bhk !== Number(bhkFilter)) return false;
+      }
+      if (propertyTypeFilter !== "ALL") {
+        const inferredType = p.propertyType || (p.config.includes("Villa") ? "VILLA" : p.config.includes("Penthouse") ? "PENTHOUSE" : "APARTMENT");
+        if (inferredType !== propertyTypeFilter) return false;
+      }
+      if (statusFilter !== "ALL") {
+        const inferredStatus = p.constructionStatus || (p.possession.includes("Ready") || p.possession === "Immediate" ? "READY" : "UNDER_CONSTRUCTION");
+        if (inferredStatus !== statusFilter) return false;
+      }
+      if (furnishingFilter !== "ALL") {
+        const inferredFurnishing = p.furnishing || "SEMI";
+        if (inferredFurnishing !== furnishingFilter) return false;
+      }
+      if (postedByFilter !== "ALL") {
+        const inferredPostedBy = p.postedBy || (p.zeroBrokerage ? "BUILDER" : "BROKER");
+        if (inferredPostedBy !== postedByFilter) return false;
       }
       if (budgetFilter === "UNDER_1CR" && p.rawPrice > 10000000) return false;
       if (budgetFilter === "1_TO_2CR" && (p.rawPrice < 10000000 || p.rawPrice > 20000000)) return false;
@@ -390,12 +485,17 @@ export default function BuyerPortalPage() {
     if (sortBy === "PRICE_LOW") list = [...list].sort((a, b) => a.rawPrice - b.rawPrice);
     if (sortBy === "PRICE_HIGH") list = [...list].sort((a, b) => b.rawPrice - a.rawPrice);
     return list;
-  }, [purpose, selectedCity, bhkFilter, budgetFilter, verifiedOnly, searchQuery, sortBy]);
+  }, [purpose, selectedCity, bhkFilter, budgetFilter, propertyTypeFilter, statusFilter, furnishingFilter, postedByFilter, verifiedOnly, searchQuery, sortBy]);
 
   const handleResetFilters = () => {
     setPurpose("BUY");
     setBhkFilter("ALL");
     setBudgetFilter("ALL");
+    setPropertyTypeFilter("ALL");
+    setStatusFilter("ALL");
+    setFurnishingFilter("ALL");
+    setPostedByFilter("ALL");
+    setNearMeActive(false);
     setVerifiedOnly(false);
     setSearchQuery("");
   };
@@ -412,13 +512,13 @@ export default function BuyerPortalPage() {
 
   const heroSlides = useMemo(
     () =>
-      DEMO_PROPERTIES.slice(0, 5).map((p) => ({
+      DEMO_PROPERTIES.slice(0, 6).map((p) => ({
         id: p.id,
         title: p.title,
-        sub_title: `${p.locality} • ${p.priceDisplay}`,
+        sub_title: `${p.locality.split(",")[0]} • ${p.priceDisplay}`,
         desktop_image: p.image,
         mobile_image: p.image,
-        button_text: "Explore Property",
+        button_text: "Explore",
         button_link: `/marketplace/property/${p.slug}`,
       })),
     []
@@ -601,7 +701,21 @@ export default function BuyerPortalPage() {
             >
               <option value="BUY">Buy</option>
               <option value="RENT">Rent</option>
+              <option value="PG">PG / Co-living</option>
               <option value="ALL">All Types</option>
+            </select>
+
+            <select
+              value={propertyTypeFilter}
+              onChange={(e) => setPropertyTypeFilter(e.target.value)}
+              className="h-8 rounded-full border border-input bg-card dark:bg-muted px-3 text-xs font-semibold text-foreground outline-none shrink-0"
+            >
+              <option value="ALL">Property Type</option>
+              <option value="APARTMENT">Apartment / Flat</option>
+              <option value="VILLA">Villa / House</option>
+              <option value="PENTHOUSE">Penthouse</option>
+              <option value="PLOT">Residential Plot</option>
+              <option value="PG">PG / Co-living</option>
             </select>
 
             <select
@@ -625,6 +739,53 @@ export default function BuyerPortalPage() {
               <option value="ABOVE_2CR">Above ₹2 Cr</option>
             </select>
 
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="h-8 rounded-full border border-input bg-card dark:bg-muted px-3 text-xs font-semibold text-foreground outline-none shrink-0"
+            >
+              <option value="ALL">Status</option>
+              <option value="READY">Ready to Move</option>
+              <option value="UNDER_CONSTRUCTION">Under Construction</option>
+              <option value="NEW_LAUNCH">New Launch</option>
+            </select>
+
+            <select
+              value={furnishingFilter}
+              onChange={(e) => setFurnishingFilter(e.target.value)}
+              className="h-8 rounded-full border border-input bg-card dark:bg-muted px-3 text-xs font-semibold text-foreground outline-none shrink-0"
+            >
+              <option value="ALL">Furnishing</option>
+              <option value="FURNISHED">Furnished</option>
+              <option value="SEMI">Semi-Furnished</option>
+              <option value="UNFURNISHED">Unfurnished</option>
+            </select>
+
+            <select
+              value={postedByFilter}
+              onChange={(e) => setPostedByFilter(e.target.value)}
+              className="h-8 rounded-full border border-input bg-card dark:bg-muted px-3 text-xs font-semibold text-foreground outline-none shrink-0"
+            >
+              <option value="ALL">Posted By</option>
+              <option value="BUILDER">Builder</option>
+              <option value="OWNER">Owner</option>
+              <option value="BROKER">Broker</option>
+            </select>
+
+            <Button
+              type="button"
+              variant={nearMeActive ? "default" : "outline"}
+              size="sm"
+              onClick={() => {
+                setNearMeActive(!nearMeActive);
+                if (!nearMeActive) setSelectedCity("Ahmedabad");
+              }}
+              className="shrink-0"
+            >
+              <LocateFixed className="w-3.5 h-3.5" />
+              <span>Near Me</span>
+            </Button>
+
             <Button
               type="button"
               variant={verifiedOnly ? "default" : "outline"}
@@ -636,12 +797,27 @@ export default function BuyerPortalPage() {
               <span>Verified</span>
             </Button>
 
+            <Button
+              type="button"
+              variant={notifyActive ? "default" : "outline"}
+              size="sm"
+              onClick={() => setNotifyActive(!notifyActive)}
+              className="shrink-0"
+            >
+              <BellRing className="w-3.5 h-3.5" />
+              <span>{notifyActive ? "Alerts On" : "Notify Me"}</span>
+            </Button>
+
             <Button variant="outline" size="sm" asChild className="shrink-0">
               <Link href="/marketplace/compare">Compare & EMI</Link>
             </Button>
 
             <Button variant="outline" size="sm" asChild className="shrink-0">
-              <Link href="/dashboard/buyer/bookings">Bookings</Link>
+              <Link href="/tools">Loans & Rent Pay</Link>
+            </Button>
+
+            <Button variant="outline" size="sm" asChild className="shrink-0">
+              <Link href="/insights">Price Trends</Link>
             </Button>
 
             <Button
@@ -780,7 +956,7 @@ export default function BuyerPortalPage() {
                             Possession: <strong className="text-card-foreground">{prop.possession}</strong>
                           </span>
 
-                          <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
+                          <div className="grid grid-cols-3 sm:flex items-center gap-2 w-full sm:w-auto">
                             <Button
                               type="button"
                               variant="outline"
@@ -797,8 +973,27 @@ export default function BuyerPortalPage() {
                                 }`}
                               />
                             </Button>
-                            <Button variant="outline" size="sm" asChild className="w-full sm:w-auto">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              asChild
+                              className="w-full sm:w-auto"
+                              onClick={() => recordViewed(prop.slug)}
+                            >
                               <Link href={`/marketplace/property/${prop.slug}`}>Details</Link>
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="secondary"
+                              size="sm"
+                              onClick={() => {
+                                recordViewed(prop.slug);
+                                setChatModalProp(prop);
+                              }}
+                              className="w-full sm:w-auto"
+                            >
+                              <MessageSquare className="w-3.5 h-3.5" />
+                              <span>Chat</span>
                             </Button>
                             <Button size="sm" onClick={() => setContactModalProp(prop)} className="w-full sm:w-auto">
                               <Phone className="w-3.5 h-3.5" />
@@ -863,7 +1058,27 @@ export default function BuyerPortalPage() {
                 >
                   <span className="flex items-center gap-2">
                     <Sparkles className="w-4 h-4 text-[#4F46E5] dark:text-[#A78BFA]" />
-                    <span>Compare, Stamp Duty & EMI</span>
+                    <span>Compare &amp; EMI Calculator</span>
+                  </span>
+                  <ArrowRight className="w-3.5 h-3.5 text-muted-foreground" />
+                </Link>
+                <Link
+                  href="/tools"
+                  className="flex items-center justify-between p-2.5 rounded-xl hover:bg-secondary transition text-xs font-semibold text-card-foreground"
+                >
+                  <span className="flex items-center gap-2">
+                    <Calculator className="w-4 h-4 text-[#4F46E5] dark:text-[#A78BFA]" />
+                    <span>Loans, Valuation & Rent Pay</span>
+                  </span>
+                  <ArrowRight className="w-3.5 h-3.5 text-muted-foreground" />
+                </Link>
+                <Link
+                  href="/insights"
+                  className="flex items-center justify-between p-2.5 rounded-xl hover:bg-secondary transition text-xs font-semibold text-card-foreground"
+                >
+                  <span className="flex items-center gap-2">
+                    <TrendingUp className="w-4 h-4 text-[#4F46E5] dark:text-[#A78BFA]" />
+                    <span>Price Trends & Market Research</span>
                   </span>
                   <ArrowRight className="w-3.5 h-3.5 text-muted-foreground" />
                 </Link>
@@ -889,9 +1104,50 @@ export default function BuyerPortalPage() {
                 </Link>
               </CardContent>
             </Card>
+
+            {/* Recently Viewed Properties */}
+            {viewedSlugs.length > 0 && (
+              <Card>
+                <CardContent className="p-4 space-y-2.5">
+                  <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                    <History className="w-3.5 h-3.5 text-[#4F46E5] dark:text-[#A78BFA]" />
+                    <span>Recently Viewed</span>
+                  </div>
+                  <div className="space-y-2">
+                    {viewedSlugs.slice(0, 3).map((slug) => {
+                      const item = DEMO_PROPERTIES.find((p) => p.slug === slug);
+                      if (!item) return null;
+                      return (
+                        <Link
+                          key={slug}
+                          href={`/marketplace/property/${item.slug}`}
+                          className="flex items-center gap-2.5 p-2 rounded-xl border border-border hover:border-[#A78BFA] transition"
+                        >
+                          <img
+                            src={item.image}
+                            alt={item.title}
+                            className="h-10 w-10 rounded-lg object-cover shrink-0"
+                          />
+                          <div className="min-w-0">
+                            <div className="text-xs font-bold truncate">{item.title}</div>
+                            <div className="text-[10px] text-[#4F46E5] dark:text-[#A78BFA] font-semibold tabular-nums">
+                              {item.priceDisplay}
+                            </div>
+                          </div>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                </CardContent>
+              </Card>
+            )}
           </aside>
         </div>
       </main>
+
+      {chatModalProp && (
+        <GarCityChatDrawer property={chatModalProp} onClose={() => setChatModalProp(null)} />
+      )}
 
       {/* FLOATING MOBILE BOTTOM NAV PILL */}
       <nav
@@ -1064,7 +1320,7 @@ export default function BuyerPortalPage() {
               <Button variant="outline" className="w-full" asChild>
                 <Link href="/marketplace/compare">
                   <Scale className="w-3.5 h-3.5" />
-                  <span>Compare & Stamp Duty Tools</span>
+                  <span>Compare &amp; EMI Tools</span>
                 </Link>
               </Button>
             </div>

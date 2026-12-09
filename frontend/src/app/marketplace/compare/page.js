@@ -175,54 +175,11 @@ export default function CompareAndCalculatorsPage() {
     "shyam-swastik-hathijan-ahmedabad"
   ]);
 
-  // Stamp Duty Calculator State
-  const [stampPropertyValue, setStampPropertyValue] = useState(10000000); // ₹1 Crore
-  const [stampBuyerGender, setStampBuyerGender] = useState("FEMALE");
-  const [stampDutyResult, setStampDutyResult] = useState(null);
-
   // EMI Calculator State
   const [loanAmount, setLoanAmount] = useState(5000000); // ₹50 Lakhs
   const [annualRate, setAnnualRate] = useState(8.5); // 8.5%
   const [tenureYears, setTenureYears] = useState(20); // 20 years
   const [emiResult, setEmiResult] = useState(null);
-
-  // Calculate Stamp Duty (Gujarat Stamp Act 1958)
-  useEffect(() => {
-    const val = Number(stampPropertyValue) || 0;
-    if (val <= 0) return;
-
-    let stampRate = 0.049;
-    let regRate = 0.01;
-    const surchargeRate = 0.005;
-
-    if (stampBuyerGender === "FEMALE") {
-      stampRate = 0.039;
-      regRate = 0.0;
-    } else if (stampBuyerGender === "JOINT") {
-      stampRate = 0.044;
-      regRate = 0.005;
-    }
-
-    const stampDuty = Math.round(val * stampRate);
-    const regFee = Math.round(val * regRate);
-    const surcharge = Math.round(val * surchargeRate);
-    const total = stampDuty + regFee + surcharge;
-
-    // Standard male total
-    const maleTotal = Math.round(val * 0.049 + val * 0.01 + val * 0.005);
-    const savings = Math.max(0, maleTotal - total);
-
-    setStampDutyResult({
-      propertyValue: val,
-      gender: stampBuyerGender,
-      stampDuty,
-      registrationFee: regFee,
-      surcharge,
-      totalDuty: total,
-      effectiveRatePct: ((total / val) * 100).toFixed(2),
-      femaleConcessionSavings: savings
-    });
-  }, [stampPropertyValue, stampBuyerGender]);
 
   // Calculate EMI & Amortization
   useEffect(() => {
@@ -308,20 +265,16 @@ export default function CompareAndCalculatorsPage() {
               <span>/</span>
               <span className="text-white font-semibold">
                 {activeTab === "compare" && "Property Comparison Matrix"}
-                {activeTab === "stamp-duty" && "Gujarat Stamp Duty (Act 1958)"}
                 {activeTab === "emi" && "Home Loan EMI & Amortization"}
               </span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
               {activeTab === "compare" && "Side-by-Side Property Comparison Matrix"}
-              {activeTab === "stamp-duty" && "Gujarat Stamp Duty & Registration Estimator"}
               {activeTab === "emi" && "Smart Home Loan EMI & Yearly Amortization"}
             </h1>
             <p className="text-sm text-purple-100 mt-1 max-w-2xl">
               {activeTab === "compare" &&
                 "Evaluate up to 4 Gujarat verified listings across configurations, prices, RERA permits, and 9 core amenities."}
-              {activeTab === "stamp-duty" &&
-                "Official statutory calculations per Gujarat Stamp Act 1958 including 1% female concession and zero registration charges for women."}
               {activeTab === "emi" &&
                 "Precise mathematical schedule modeling interest vs principal pay-down across 20-30 year tenures."}
             </p>
@@ -340,7 +293,6 @@ export default function CompareAndCalculatorsPage() {
         <Tabs value={activeTab} onValueChange={setActiveTab} className="mb-6">
           <TabsList>
             <TabsTrigger value="compare">Side-by-Side Compare</TabsTrigger>
-            <TabsTrigger value="stamp-duty">Gujarat Stamp Duty Calculator</TabsTrigger>
             <TabsTrigger value="emi">Home Loan EMI Calculator</TabsTrigger>
           </TabsList>
         </Tabs>
@@ -594,225 +546,7 @@ export default function CompareAndCalculatorsPage() {
         )}
 
         {/* ============================================================ */}
-        {/* TAB 2: GUJARAT STAMP DUTY & REGISTRATION CALCULATOR */}
-        {/* ============================================================ */}
-        {activeTab === "stamp-duty" && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-            {/* Input Form */}
-            <div className="lg:col-span-5 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-6">
-              <div>
-                <h3 className="text-base font-extrabold text-slate-900">
-                  Gujarat Property Particulars
-                </h3>
-                <p className="text-xs text-slate-500 mt-1">
-                  Applicable rates under Gujarat Stamp Act, 1958 & Revenue Department Guidelines.
-                </p>
-              </div>
-
-              {/* Property Value Slider & Input */}
-              <div className="space-y-2">
-                <div className="flex justify-between items-center">
-                  <label className="text-xs font-bold text-slate-700">Property Valuation</label>
-                  <span className="text-sm font-extrabold text-[#4F46E5]">
-                    {formatINR(stampPropertyValue)}
-                  </span>
-                </div>
-                <input
-                  type="range"
-                  min="1000000"
-                  max="50000000"
-                  step="500000"
-                  value={stampPropertyValue}
-                  onChange={(e) => setStampPropertyValue(Number(e.target.value))}
-                  className="w-full accent-[#4F46E5] cursor-pointer"
-                />
-                <div className="flex justify-between text-[10px] text-slate-400">
-                  <span>₹10 Lakhs</span>
-                  <span>₹2.5 Cr</span>
-                  <span>₹5.0 Cr</span>
-                </div>
-              </div>
-
-              {/* Quick Select Buttons */}
-              <div className="flex gap-2">
-                {[5000000, 8700000, 14400000, 25000000].map((amt) => (
-                  <button
-                    key={amt}
-                    onClick={() => setStampPropertyValue(amt)}
-                    className="flex-1 py-1.5 px-2 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg text-[11px] font-semibold text-slate-700"
-                  >
-                    {amt >= 10000000 ? `₹${amt / 10000000} Cr` : `₹${amt / 100000} L`}
-                  </button>
-                ))}
-              </div>
-
-              {/* Ownership Gender Radio */}
-              <div className="space-y-2">
-                <label className="text-xs font-bold text-slate-700">Primary Ownership Type</label>
-                <div className="grid grid-cols-3 gap-2">
-                  <button
-                    onClick={() => setStampBuyerGender("FEMALE")}
-                    className={`p-3 rounded-xl border text-center transition ${
-                      stampBuyerGender === "FEMALE"
-                        ? "bg-purple-50 border-[#4F46E5] text-[#4F46E5] font-bold ring-2 ring-[#4F46E5]/20"
-                        : "border-slate-200 text-slate-600 hover:bg-slate-50"
-                    }`}
-                  >
-                    <div className="text-xs font-bold">Female Owner</div>
-                    <div className="text-[10px] text-purple-600 font-semibold mt-0.5">1% Concession</div>
-                  </button>
-
-                  <button
-                    onClick={() => setStampBuyerGender("MALE")}
-                    className={`p-3 rounded-xl border text-center transition ${
-                      stampBuyerGender === "MALE"
-                        ? "bg-purple-50 border-[#4F46E5] text-[#4F46E5] font-bold ring-2 ring-[#4F46E5]/20"
-                        : "border-slate-200 text-slate-600 hover:bg-slate-50"
-                    }`}
-                  >
-                    <div className="text-xs font-bold">Male Owner</div>
-                    <div className="text-[10px] text-slate-400 mt-0.5">Standard Rate</div>
-                  </button>
-
-                  <button
-                    onClick={() => setStampBuyerGender("JOINT")}
-                    className={`p-3 rounded-xl border text-center transition ${
-                      stampBuyerGender === "JOINT"
-                        ? "bg-purple-50 border-[#4F46E5] text-[#4F46E5] font-bold ring-2 ring-[#4F46E5]/20"
-                        : "border-slate-200 text-slate-600 hover:bg-slate-50"
-                    }`}
-                  >
-                    <div className="text-xs font-bold">Joint (M + F)</div>
-                    <div className="text-[10px] text-purple-600 font-semibold mt-0.5">Partial Relief</div>
-                  </button>
-                </div>
-              </div>
-
-              {/* District / Authority */}
-              <div className="space-y-2">
-                <label className="text-xs font-bold text-slate-700">Registration Jurisdiction</label>
-                <select className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs text-slate-800 font-medium focus:outline-none focus:border-[#4F46E5]">
-                  <option>Ahmedabad Urban Development Authority (AUDA)</option>
-                  <option>Gandhinagar Urban Development Authority (GUDA)</option>
-                  <option>Surat Urban Development Authority (SUDA)</option>
-                  <option>Vadodara Urban Development Authority (VUDA)</option>
-                  <option>Rajkot Urban Development Authority (RUDA)</option>
-                </select>
-              </div>
-
-              {/* Statutory Note */}
-              <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 text-[11px] text-slate-600 space-y-1">
-                <div className="font-bold text-slate-800">Gujarat Stamp Act Statutory Policy:</div>
-                <p>• Female buyers receive 1.00% stamp duty rebate and 100% exemption on registration fee.</p>
-                <p>• 0.50% Gujarat Municipal / Panchayat surcharge applies universally.</p>
-              </div>
-            </div>
-
-            {/* Computation & Breakdown Result Card */}
-            <div className="lg:col-span-7 space-y-6">
-              {stampDutyResult && (
-                <>
-                  {/* Concession Savings Callout */}
-                  {stampDutyResult.femaleConcessionSavings > 0 && (
-                    <div className="bg-[#4F46E5] text-white p-5 rounded-2xl shadow-sm flex items-center justify-between">
-                      <div className="space-y-1">
-                        <span className="text-[10px] uppercase font-bold tracking-wider bg-white/20 px-2 py-0.5 rounded">
-                          Women Homeowner Benefit
-                        </span>
-                        <h4 className="text-lg font-black">
-                          You save {formatINR(stampDutyResult.femaleConcessionSavings)}!
-                        </h4>
-                        <p className="text-xs text-purple-100">
-                          Due to 1% stamp concession and complete registration fee exemption in Gujarat.
-                        </p>
-                      </div>
-                      <div className="h-12 w-12 bg-white/10 rounded-full flex items-center justify-center text-2xl font-bold">
-                        ₹
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Summary Metric Cards */}
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-                      <div className="text-xs text-slate-500 font-medium">Basic Stamp Duty</div>
-                      <div className="text-xl font-black text-slate-900 mt-1">
-                        {formatINR(stampDutyResult.stampDuty)}
-                      </div>
-                      <div className="text-[10px] text-slate-400 mt-0.5">
-                        {stampDutyResult.gender === "FEMALE" ? "3.90% Rate" : stampDutyResult.gender === "JOINT" ? "4.40% Rate" : "4.90% Rate"}
-                      </div>
-                    </div>
-
-                    <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-                      <div className="text-xs text-slate-500 font-medium">Registration Fee</div>
-                      <div className="text-xl font-black text-slate-900 mt-1">
-                        {formatINR(stampDutyResult.registrationFee)}
-                      </div>
-                      <div className="text-[10px] text-slate-400 mt-0.5">
-                        {stampDutyResult.gender === "FEMALE" ? "0.00% (Exempt)" : stampDutyResult.gender === "JOINT" ? "0.50% Rate" : "1.00% Rate"}
-                      </div>
-                    </div>
-
-                    <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-                      <div className="text-xs text-slate-500 font-medium">Total Payable</div>
-                      <div className="text-xl font-black text-[#4F46E5] mt-1">
-                        {formatINR(stampDutyResult.totalDuty)}
-                      </div>
-                      <div className="text-[10px] text-slate-400 mt-0.5">
-                        {stampDutyResult.effectiveRatePct}% Effective Rate
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Detailed Breakdown Table */}
-                  <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                    <div className="p-4 bg-slate-50 border-b border-slate-200 font-bold text-xs text-slate-800">
-                      Itemized Government Dues Schedule
-                    </div>
-                    <table className="w-full text-xs text-left">
-                      <tbody className="divide-y divide-slate-100">
-                        <tr>
-                          <td className="p-4 text-slate-600">Assessed Property Value</td>
-                          <td className="p-4 font-mono font-bold text-slate-900 text-right">
-                            {formatINR(stampDutyResult.propertyValue)}
-                          </td>
-                        </tr>
-                        <tr>
-                          <td className="p-4 text-slate-600">Gujarat Stamp Duty</td>
-                          <td className="p-4 font-mono font-bold text-slate-900 text-right">
-                            {formatINR(stampDutyResult.stampDuty)}
-                          </td>
-                        </tr>
-                        <tr>
-                          <td className="p-4 text-slate-600">Sub-Registrar Registration Fee</td>
-                          <td className="p-4 font-mono font-bold text-slate-900 text-right">
-                            {formatINR(stampDutyResult.registrationFee)}
-                          </td>
-                        </tr>
-                        <tr>
-                          <td className="p-4 text-slate-600">Local Authority Surcharge (0.5%)</td>
-                          <td className="p-4 font-mono font-bold text-slate-900 text-right">
-                            {formatINR(stampDutyResult.surcharge)}
-                          </td>
-                        </tr>
-                        <tr className="bg-purple-50/50 font-bold">
-                          <td className="p-4 text-slate-900">Total Statutory Registration Cost</td>
-                          <td className="p-4 font-mono text-[#4F46E5] text-base text-right">
-                            {formatINR(stampDutyResult.totalDuty)}
-                          </td>
-                        </tr>
-                      </tbody>
-                    </table>
-                  </div>
-                </>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* ============================================================ */}
-        {/* TAB 3: HOME LOAN EMI & AMORTIZATION CALCULATOR */}
+        {/* TAB 2: HOME LOAN EMI & AMORTIZATION CALCULATOR */}
         {/* ============================================================ */}
         {activeTab === "emi" && (
           <div className="space-y-8">
